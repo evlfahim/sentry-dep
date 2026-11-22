@@ -113,7 +113,7 @@ describe('getPyPiLatestVersion', () => {
   it('returns undefined for non-existent package', async () => {
     const result = await getPyPiLatestVersion('nonexistent-package-xyz-12345');
     expect(result).toBeUndefined();
-  });
+  }, 10000);
 
   it('returns undefined on network error', async () => {
     const result = await getPyPiLatestVersion('invalid+hostname');
