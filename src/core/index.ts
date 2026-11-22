@@ -104,6 +104,17 @@ export {
   detectAndParseManifest,
 } from './parsers.js';
 
+export {
+  getNpmLicense,
+  getPyPiLicense,
+  normalizeLicense,
+  checkLicenseConflict,
+  detectLicenseConflicts,
+  flagUnknownLicenses,
+  getLicenseInfo,
+  aggregateLicenses,
+} from './licenses.js';
+
 /**
  * Analyze a project's dependencies for health issues.
  * This is the main entry point for both CLI and VS Code extension.
