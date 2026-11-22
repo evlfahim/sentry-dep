@@ -27,7 +27,7 @@ TypeScript, Node.js, vitest, @iarna/toml, semver, commander, node-fetch
 Core logic exported as a library in `src/core`; VS Code extension imports this library to run analysis without duplicating code.
 
 ## Steps
-- [ ] 1. Initialize TypeScript project with Vitest, configure tsconfig, and create a test suite structure.
+- [x] 1. Initialize TypeScript project with Vitest, configure tsconfig, and create a test suite structure.
 - [ ] 2. Implement parsers for `package.json` and `requirements.txt`/`pyproject.toml` with unit tests.
 - [ ] 3. Create the local risk database schema and loader supporting JSON/YAML with validation.
 - [ ] 4. Develop the outdated detection module using npm registry and PyPI metadata APIs.

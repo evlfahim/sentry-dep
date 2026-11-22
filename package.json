@@ -1,0 +1,38 @@
+{
+  "name": "sentry-dep",
+  "version": "1.0.0",
+  "description": "A local-first dependency health checker for Node and Python that combines CVE scanning, license analysis, and actionable upgrade plans.",
+  "type": "module",
+  "main": "./dist/core/index.js",
+  "types": "./dist/core/index.d.ts",
+  "bin": {
+    "sentry-dep": "./dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit"
+  },
+  "keywords": [
+    "dependency",
+    "security",
+    "audit",
+    "cve",
+    "license",
+    "node",
+    "python"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  },
+  "dependencies": {
+    "@iarna/toml": "^2.2.5",
+    "node-fetch": "^3.3.2",
+    "semver": "^7.7.2"
+  }
+}
