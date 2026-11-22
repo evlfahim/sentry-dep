@@ -28,7 +28,7 @@ Core logic exported as a library in `src/core`; VS Code extension imports this l
 
 ## Steps
 - [x] 1. Initialize TypeScript project with Vitest, configure tsconfig, and create a test suite structure.
-- [ ] 2. Implement parsers for `package.json` and `requirements.txt`/`pyproject.toml` with unit tests.
+- [x] 2. Implement parsers for `package.json` and `requirements.txt`/`pyproject.toml` with unit tests.
 - [ ] 3. Create the local risk database schema and loader supporting JSON/YAML with validation.
 - [ ] 4. Develop the outdated detection module using npm registry and PyPI metadata APIs.
 - [ ] 5. Build the license summary module to aggregate licenses and flag conflicts or unknown types.
