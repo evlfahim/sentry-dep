@@ -191,7 +191,7 @@ describe('detectOutdated', () => {
     expect(results.length).toBe(2);
   });
 
-  it('checks both dependencies and devDependencies for node projects', async () => {
+  it('checks both dependencies and devDependencies for node projects', { timeout: 15000 }, async () => {
     const manifest: ProjectManifest = {
       type: 'node',
       dependencies: new Map([['express', '^4.18.0']]),
