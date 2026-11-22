@@ -115,6 +115,16 @@ export {
   aggregateLicenses,
 } from './licenses.js';
 
+export {
+  checkSingleRisk,
+  checkRiskyVersions,
+  getRiskyFindings,
+  getFindingsBySeverity,
+  getRiskSummary,
+  getRiskyPackageNames,
+  type RiskFinding,
+} from './riskyVersions.js';
+
 /**
  * Analyze a project's dependencies for health issues.
  * This is the main entry point for both CLI and VS Code extension.
