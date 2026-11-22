@@ -183,26 +183,32 @@ describe('analyzeProject', () => {
   // Outdated detection (with network)
   // -----------------------------------------------------------------------
 
-  it('detects outdated dependencies when network is available', async () => {
-    const manifest: ProjectManifest = {
-      type: 'node',
-      dependencies: new Map([['js-yaml', '^4.1.0']]),
-      path: join(dir, 'package.json'),
-    };
-    const riskDb: RiskDatabase = {
-      entries: [],
-      lastUpdated: new Date().toISOString(),
-    };
+  it(
+    'detects outdated dependencies when network is available',
+    async () => {
+      const manifest: ProjectManifest = {
+        type: 'node',
+        dependencies: new Map([['js-yaml', '^4.1.0']]),
+        path: join(dir, 'package.json'),
+      };
+      const riskDb: RiskDatabase = {
+        entries: [],
+        lastUpdated: new Date().toISOString(),
+      };
 
-    const result = await analyzeProject(manifest, riskDb, { cacheDir: join(dir, 'cache') });
+      const result = await analyzeProject(manifest, riskDb, {
+        cacheDir: join(dir, 'cache'),
+      });
 
-    expect(result).toBeDefined();
-    const dep = result.dependencies.find((d) => d.name === 'js-yaml');
-    expect(dep).toBeDefined();
-    expect(dep!.isOutdated).toBe(true);
-    expect(dep!.latestVersion).toBeDefined();
-    expect(dep!.latestVersion).not.toBe(dep!.version);
-  });
+      expect(result).toBeDefined();
+      const dep = result.dependencies.find((d) => d.name === 'js-yaml');
+      expect(dep).toBeDefined();
+      expect(dep!.isOutdated).toBe(true);
+      expect(dep!.latestVersion).toBeDefined();
+      expect(dep!.latestVersion).not.toBe(dep!.version);
+    },
+    15000,
+  );
 
   // -----------------------------------------------------------------------
   // Upgrade plan generation
