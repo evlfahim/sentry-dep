@@ -1,0 +1,100 @@
+{
+  "name": "sentry-dep-vscode",
+  "displayName": "Sentry Dep",
+  "description": "Dependency health checker for Node and Python projects — outdated packages, CVE scanning, license analysis, and upgrade plans.",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "dependency",
+    "security",
+    "cve",
+    "license",
+    "audit"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "sentry-dep.analyze",
+        "title": "Sentry Dep: Analyze Dependencies",
+        "category": "Sentry Dep"
+      },
+      {
+        "command": "sentry-dep.analyzeWorkspace",
+        "title": "Sentry Dep: Analyze Workspace Dependencies",
+        "category": "Sentry Dep"
+      },
+      {
+        "command": "sentry-dep.refresh",
+        "title": "Sentry Dep: Refresh Results",
+        "category": "Sentry Dep"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sentry-dep",
+          "title": "Sentry Dep",
+          "icon": "$(shield)"
+        }
+      ]
+    },
+    "views": {
+      "sentry-dep": [
+        {
+          "type": "tree",
+          "id": "sentry-dep.results",
+          "name": "Results"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Sentry Dep",
+      "properties": {
+        "sentry-dep.riskDbPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to a custom risk database file (JSON or YAML). Leave empty to use the bundled default."
+        },
+        "sentry-dep.cacheDir": {
+          "type": "string",
+          "default": "",
+          "description": "Directory for the OSV cache file. Leave empty to use the project root."
+        },
+        "sentry-dep.skipNetwork": {
+          "type": "boolean",
+          "default": false,
+          "description": "Skip all network calls (outdated detection, CVE scanning, license aggregation)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "npm run check-types && node esbuild.mjs",
+    "check-types": "tsc --noEmit",
+    "package": "npm run check-types && node esbuild.mjs --production"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "eslint": "^8.57.0",
+    "esbuild": "^0.20.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "semver": "^7.7.2",
+    "@iarna/toml": "^2.2.5",
+    "js-yaml": "^4.3.2",
+    "node-fetch": "^3.3.2",
+    "commander": "^15.1.0"
+  }
+}
