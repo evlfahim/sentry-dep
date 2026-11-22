@@ -231,7 +231,12 @@ export async function analyzeProject(
     depCveMap.set(result.name, [...(depCveMap.get(result.name) ?? []), ...result.cves]);
   }
 
+  // Build a set of names already covered by outdatedResults (includes devDeps for Node)
+  const coveredNames = new Set<string>();
+
   for (const outdated of outdatedResults) {
+    coveredNames.add(outdated.name);
+
     const riskEntry = riskFindings.find(
       (f: RiskFinding) => f.name.toLowerCase() === outdated.name.toLowerCase(),
     );
@@ -246,9 +251,11 @@ export async function analyzeProject(
     });
   }
 
-  // Add devDependencies for Node.js
+  // Add devDependencies for Node.js that weren't already covered by outdatedResults
   if (manifest.type === 'node' && manifest.devDependencies) {
     for (const [name, version] of manifest.devDependencies) {
+      if (coveredNames.has(name)) continue;
+
       const outdated = outdatedResults.find((o: { name: string }) => o.name === name);
       const riskEntry = riskFindings.find(
         (f: RiskFinding) => f.name.toLowerCase() === name.toLowerCase(),
