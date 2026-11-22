@@ -30,7 +30,7 @@ Core logic exported as a library in `src/core`; VS Code extension imports this l
 - [x] 1. Initialize TypeScript project with Vitest, configure tsconfig, and create a test suite structure.
 - [x] 2. Implement parsers for `package.json` and `requirements.txt`/`pyproject.toml` with unit tests.
 - [x] 3. Create the local risk database schema and loader supporting JSON/YAML with validation.
-- [ ] 4. Develop the outdated detection module using npm registry and PyPI metadata APIs.
+- [x] 4. Develop the outdated detection module using npm registry and PyPI metadata APIs.
 - [ ] 5. Build the license summary module to aggregate licenses and flag conflicts or unknown types.
 - [ ] 6. Implement the risky version checker that cross-references dependencies against the local DB.
 - [ ] 7. Write the upgrade plan generator that suggests safe versions and highlights breaking changes.
