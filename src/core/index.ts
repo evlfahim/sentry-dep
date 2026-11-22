@@ -150,6 +150,30 @@ export {
   type UpgradeRecommendation,
 } from './upgradePlan.js';
 
+export {
+  queryOSV,
+  queryOSVVersion,
+  getCVEs,
+  scanDependencies,
+  countUniqueCVEs,
+  groupCVEsBySeverity,
+  getCVESummary,
+  clearOSVCache,
+  getCacheStats,
+  loadOSVCache,
+  saveOSVCache,
+} from './cveScan.js';
+
+// ---------------------------------------------------------------------------
+// Internal imports for analyzeProject
+// ---------------------------------------------------------------------------
+
+import { detectOutdated } from './outdated.js';
+import { checkRiskyVersions, getRiskyFindings } from './riskyVersions.js';
+import { generateUpgradePlan } from './upgradePlan.js';
+import { scanDependencies, loadOSVCache } from './cveScan.js';
+import type { RiskFinding } from './riskyVersions.js';
+
 /**
  * Analyze a project's dependencies for health issues.
  * This is the main entry point for both CLI and VS Code extension.
@@ -162,22 +186,96 @@ export async function analyzeProject(
     skipNetwork?: boolean;
   },
 ): Promise<AnalysisResult> {
-  // Placeholder - full implementation in later steps
+  const cacheDir = options?.cacheDir || '.';
+  const skipNetwork = options?.skipNetwork || false;
+
+  // 1. Detect outdated dependencies
+  const outdatedResults = await detectOutdated(manifest, { skipNetwork });
+
+  // 2. Check risky versions
+  const riskFindings = checkRiskyVersions(manifest, riskDb);
+  const riskyFindings = getRiskyFindings(riskFindings);
+
+  // 3. Scan for CVEs
+  const cves = skipNetwork ? [] : await scanDependencies(manifest, cacheDir, { skipNetwork });
+
+  // 4. Generate upgrade plan
+  const upgradePlan = generateUpgradePlan(manifest, riskDb, outdatedResults);
+
+  // 5. Build dependency info with CVEs attached
+  const dependencies: DependencyInfo[] = [];
+
+  // Build a map of package name → CVEs from cache
+  const depCveMap = new Map<string, CVEInfo[]>();
+  if (!skipNetwork) {
+    const cache = loadOSVCache(cacheDir);
+    for (const [name, version] of manifest.dependencies) {
+      const key = `${name}@${version}`;
+      for (const entry of cache.entries) {
+        if (`${entry.name}@${entry.version}`.toLowerCase() === key.toLowerCase()) {
+          depCveMap.set(name, entry.cves);
+          break;
+        }
+      }
+    }
+  }
+
+  for (const outdated of outdatedResults) {
+    const riskEntry = riskFindings.find(
+      (f: RiskFinding) => f.name.toLowerCase() === outdated.name.toLowerCase(),
+    );
+
+    dependencies.push({
+      name: outdated.name,
+      version: outdated.currentVersion,
+      latestVersion: outdated.latestVersion,
+      isOutdated: outdated.isOutdated,
+      riskLevel: riskEntry?.isRisky ? riskEntry.severity : 'none',
+      cves: depCveMap.get(outdated.name) || [],
+    });
+  }
+
+  // Add devDependencies for Node.js
+  if (manifest.type === 'node' && manifest.devDependencies) {
+    for (const [name, version] of manifest.devDependencies) {
+      const outdated = outdatedResults.find((o: { name: string }) => o.name === name);
+      const riskEntry = riskFindings.find(
+        (f: RiskFinding) => f.name.toLowerCase() === name.toLowerCase(),
+      );
+
+      dependencies.push({
+        name,
+        version,
+        latestVersion: outdated?.latestVersion,
+        isOutdated: outdated?.isOutdated || false,
+        riskLevel: riskEntry?.isRisky ? riskEntry.severity : 'none',
+        cves: depCveMap.get(name) || [],
+      });
+    }
+  }
+
+  // Count unique CVEs
+  const uniqueCveIds = new Set(cves.map((c: CVEInfo) => c.id));
+
   return {
-    dependencies: [],
+    dependencies,
     licenseSummary: {
       licenses: new Map(),
       conflicts: [],
       unknownLicenses: [],
     },
-    riskyVersions: [],
-    upgradePlan: [],
-    cves: [],
+    riskyVersions: riskyFindings
+      .map((f: RiskFinding) => f.riskEntry!)
+      .filter((f: RiskEntry | undefined): f is RiskEntry => f !== undefined),
+    upgradePlan,
+    cves: Array.from(uniqueCveIds)
+      .map((id: string) => cves.find((c: CVEInfo) => c.id === id))
+      .filter((c: CVEInfo | undefined): c is CVEInfo => c !== undefined),
     summary: {
-      totalDependencies: 0,
-      outdatedCount: 0,
-      riskyCount: 0,
-      cveCount: 0,
+      totalDependencies: dependencies.length,
+      outdatedCount: dependencies.filter((d: DependencyInfo) => d.isOutdated).length,
+      riskyCount: riskyFindings.length,
+      cveCount: uniqueCveIds.size,
       licenseConflictCount: 0,
     },
   };
