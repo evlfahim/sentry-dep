@@ -38,7 +38,7 @@ Core logic exported as a library in `src/core`; VS Code extension imports this l
 - [x] 9. Assemble the CLI using Commander.js to expose commands for check, report, and db management.
 - [x] 10. Refactor all analysis logic into a pure `analyzeProject` function in `src/core/index.ts`.
 - [x] 11. Create a VS Code extension manifest and activation script that imports `src/core`.
-- [ ] 12. Implement the VS Code command to trigger analysis and display results in a tree view.
+- [x] 12. Implement the VS Code command to trigger analysis and display results in a tree view.
 - [ ] 13. Add configuration support to allow users to point the extension to their local risk DB.
 - [ ] 14. Run full integration tests on a mock Node and Python project to verify end-to-end flow.
 - [ ] 15. Document the architecture, CLI usage, and VS Code setup in the README.

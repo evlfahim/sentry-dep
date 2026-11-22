@@ -12,7 +12,7 @@ await esbuild.build({
   entryPoints: ['src/extension.ts'],
   bundle: true,
   outfile: 'dist/extension.js',
-  format: 'cjs',
+  format: 'esm',
   platform: 'node',
   target: 'node20',
   external: ['vscode', ...external],

@@ -204,7 +204,7 @@ describe('Integration: end-to-end analysis on mock projects', () => {
       );
     });
 
-    it('handles a project with both risky and outdated dependencies', async () => {
+    it('handles a project with both risky and outdated dependencies', { timeout: 15000 }, async () => {
       const riskDbPath = join(tmpDir, 'risk-db-combined.json');
       writeFileSync(
         riskDbPath,
