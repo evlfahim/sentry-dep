@@ -21,7 +21,6 @@ import {
   removeRiskEntry,
   listRiskEntries,
   analyzeProject,
-  aggregateLicenses,
   type RiskDatabase,
   type RiskEntry,
   type AnalysisResult,
@@ -185,32 +184,12 @@ function createCheckCommand(): Command {
       // Load risk database
       const riskDb = getRiskDb(options.db);
 
-      // Run analysis
+      // Run analysis (license aggregation is handled internally)
       const cacheDir = options.cacheDir || '.sentry-dep-cache';
       const result = await analyzeProject(manifest, riskDb, {
         cacheDir,
         skipNetwork: options.noNetwork,
       });
-
-      // Aggregate licenses if network is available
-      if (!options.noNetwork) {
-        try {
-          const licResult = await aggregateLicenses(manifest, { skipNetwork: false });
-          // Convert to AnalysisResult.licenseSummary shape
-          const licMap = new Map<string, number>();
-          for (const [k, v] of licResult.licenses) {
-            licMap.set(k, v);
-          }
-          result.licenseSummary = {
-            licenses: licMap,
-            conflicts: licResult.conflicts.map((c) => ({ license: `${c.licenseA} ↔ ${c.licenseB}`, reason: c.reason })),
-            unknownLicenses: licResult.unknownLicenses,
-          };
-          result.summary.licenseConflictCount = licResult.conflicts.length;
-        } catch {
-          // License aggregation is best-effort; continue without it
-        }
-      }
 
       // Output
       if (options.output === 'json') {
@@ -251,25 +230,6 @@ function createReportCommand(): Command {
         cacheDir,
         skipNetwork: options.noNetwork,
       });
-
-      // Aggregate licenses
-      if (!options.noNetwork) {
-        try {
-          const licResult = await aggregateLicenses(manifest, { skipNetwork: false });
-          const licMap = new Map<string, number>();
-          for (const [k, v] of licResult.licenses) {
-            licMap.set(k, v);
-          }
-          result.licenseSummary = {
-            licenses: licMap,
-            conflicts: licResult.conflicts.map((c) => ({ license: `${c.licenseA} ↔ ${c.licenseB}`, reason: c.reason })),
-            unknownLicenses: licResult.unknownLicenses,
-          };
-          result.summary.licenseConflictCount = licResult.conflicts.length;
-        } catch {
-          // best-effort
-        }
-      }
 
       const report = JSON.stringify({
         ...result,

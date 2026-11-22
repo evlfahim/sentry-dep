@@ -2,7 +2,15 @@
  * sentry-dep - Dependency health checker core library
  *
  * This module exports all analysis logic for use by the CLI and VS Code extension.
+ *
+ * The main entry point is `analyzeProject()`, which orchestrates all sub-modules
+ * (outdated detection, risky version checking, CVE scanning, upgrade planning,
+ * and license aggregation) and returns a single `AnalysisResult`.
  */
+
+// ---------------------------------------------------------------------------
+// Public types
+// ---------------------------------------------------------------------------
 
 export interface DependencyInfo {
   name: string;
@@ -85,7 +93,7 @@ export interface OSVCacheEntry {
 }
 
 // ---------------------------------------------------------------------------
-// Re-exports from sub-modules
+// Re-exports from sub-modules (for consumers who want fine-grained access)
 // ---------------------------------------------------------------------------
 
 export {
@@ -191,11 +199,28 @@ import { detectOutdated } from './outdated.js';
 import { checkRiskyVersions, getRiskyFindings } from './riskyVersions.js';
 import { generateUpgradePlan } from './upgradePlan.js';
 import { scanDependenciesDetailed } from './cveScan.js';
+import { aggregateLicenses } from './licenses.js';
 import type { RiskFinding } from './riskyVersions.js';
+
+// ---------------------------------------------------------------------------
+// Main entry point
+// ---------------------------------------------------------------------------
 
 /**
  * Analyze a project's dependencies for health issues.
- * This is the main entry point for both CLI and VS Code extension.
+ *
+ * This is the single entry point for both CLI and VS Code extension. It
+ * orchestrates all analysis sub-modules (outdated detection, risky version
+ * checking, CVE scanning, upgrade planning, and license aggregation) and
+ * returns a unified `AnalysisResult`.
+ *
+ * @param manifest - The parsed project manifest (from `detectAndParseManifest` etc.)
+ * @param riskDb - The risk database (from `loadRiskDatabase` or an empty object)
+ * @param options - Optional configuration
+ * @param options.cacheDir - Directory for the OSV cache file (default: '.')
+ * @param options.skipNetwork - If true, skip all network calls (outdated detection,
+ *   CVE scanning, and license aggregation will return empty results)
+ * @returns A complete analysis result
  */
 export async function analyzeProject(
   manifest: ProjectManifest,
@@ -222,7 +247,45 @@ export async function analyzeProject(
   // 4. Generate upgrade plan
   const upgradePlan = generateUpgradePlan(manifest, riskDb, outdatedResults);
 
-  // 5. Build dependency info with CVEs attached
+  // 5. Aggregate licenses (best-effort, network-dependent)
+  let licenseSummary = {
+    licenses: new Map<string, number>(),
+    conflicts: [] as LicenseConflict[],
+    unknownLicenses: [] as string[],
+  };
+
+  if (!skipNetwork) {
+    try {
+      const licResult = await aggregateLicenses(manifest, { skipNetwork: false });
+      licenseSummary = {
+        licenses: new Map(licResult.licenses),
+        conflicts: licResult.conflicts.map((c) => ({
+          license: `${c.licenseA} ↔ ${c.licenseB}`,
+          reason: c.reason,
+        })),
+        unknownLicenses: licResult.unknownLicenses,
+      };
+    } catch {
+      // License aggregation is best-effort; continue without it
+    }
+  }
+
+  // 6. Build a lookup map from outdated results (name → result)
+  const outdatedMap = new Map<string, { latestVersion?: string; isOutdated: boolean }>();
+  for (const outdated of outdatedResults) {
+    outdatedMap.set(outdated.name, {
+      latestVersion: outdated.latestVersion,
+      isOutdated: outdated.isOutdated,
+    });
+  }
+
+  // 7. Build a set of names already covered by outdatedResults
+  const coveredNames = new Set<string>();
+  for (const name of outdatedMap.keys()) {
+    coveredNames.add(name);
+  }
+
+  // 8. Build dependency info from all dependencies in the manifest
   const dependencies: DependencyInfo[] = [];
 
   // Map of package name → CVEs
@@ -231,23 +294,20 @@ export async function analyzeProject(
     depCveMap.set(result.name, [...(depCveMap.get(result.name) ?? []), ...result.cves]);
   }
 
-  // Build a set of names already covered by outdatedResults (includes devDeps for Node)
-  const coveredNames = new Set<string>();
-
-  for (const outdated of outdatedResults) {
-    coveredNames.add(outdated.name);
-
+  // Process all dependencies from the manifest
+  for (const [name, version] of manifest.dependencies) {
+    const outdatedInfo = outdatedMap.get(name);
     const riskEntry = riskFindings.find(
-      (f: RiskFinding) => f.name.toLowerCase() === outdated.name.toLowerCase(),
+      (f: RiskFinding) => f.name.toLowerCase() === name.toLowerCase(),
     );
 
     dependencies.push({
-      name: outdated.name,
-      version: outdated.currentVersion,
-      latestVersion: outdated.latestVersion,
-      isOutdated: outdated.isOutdated,
+      name,
+      version,
+      latestVersion: outdatedInfo?.latestVersion,
+      isOutdated: outdatedInfo?.isOutdated ?? false,
       riskLevel: riskEntry?.isRisky ? riskEntry.severity : 'none',
-      cves: depCveMap.get(outdated.name) || [],
+      cves: depCveMap.get(name) || [],
     });
   }
 
@@ -256,7 +316,7 @@ export async function analyzeProject(
     for (const [name, version] of manifest.devDependencies) {
       if (coveredNames.has(name)) continue;
 
-      const outdated = outdatedResults.find((o: { name: string }) => o.name === name);
+      const outdatedInfo = outdatedMap.get(name);
       const riskEntry = riskFindings.find(
         (f: RiskFinding) => f.name.toLowerCase() === name.toLowerCase(),
       );
@@ -264,8 +324,8 @@ export async function analyzeProject(
       dependencies.push({
         name,
         version,
-        latestVersion: outdated?.latestVersion,
-        isOutdated: outdated?.isOutdated || false,
+        latestVersion: outdatedInfo?.latestVersion,
+        isOutdated: outdatedInfo?.isOutdated ?? false,
         riskLevel: riskEntry?.isRisky ? riskEntry.severity : 'none',
         cves: depCveMap.get(name) || [],
       });
@@ -277,11 +337,7 @@ export async function analyzeProject(
 
   return {
     dependencies,
-    licenseSummary: {
-      licenses: new Map(),
-      conflicts: [],
-      unknownLicenses: [],
-    },
+    licenseSummary,
     riskyVersions: riskyFindings
       .map((f: RiskFinding) => f.riskEntry!)
       .filter((f: RiskEntry | undefined): f is RiskEntry => f !== undefined),
@@ -294,7 +350,7 @@ export async function analyzeProject(
       outdatedCount: dependencies.filter((d: DependencyInfo) => d.isOutdated).length,
       riskyCount: riskyFindings.length,
       cveCount: uniqueCveIds.size,
-      licenseConflictCount: 0,
+      licenseConflictCount: licenseSummary.conflicts.length,
     },
   };
 }
