@@ -25,6 +25,7 @@ __pycache__/
 *.sqlite
 *.sqlite3
 *.log
+osv-cache.json
 .env
 .env.*
 !.env.example

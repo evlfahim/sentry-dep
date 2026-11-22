@@ -78,6 +78,8 @@ export interface RiskDatabase {
 export interface OSVCacheEntry {
   name: string;
   version: string;
+  /** OSV ecosystem ('npm' or 'PyPI'); optional for caches written by older versions */
+  ecosystem?: string;
   cves: CVEInfo[];
   cachedAt: string;
 }
@@ -155,13 +157,30 @@ export {
   queryOSVVersion,
   getCVEs,
   scanDependencies,
+  scanDependenciesDetailed,
   countUniqueCVEs,
   groupCVEsBySeverity,
   getCVESummary,
   clearOSVCache,
+  pruneOSVCache,
   getCacheStats,
+  getCachePath,
   loadOSVCache,
   saveOSVCache,
+  getOSVEcosystem,
+  normalizeVersionForOSV,
+  parseSeverity,
+  parseVulnToCVEInfo,
+  cvss3BaseScore,
+  OSVRequestError,
+  OSV_API_URL,
+  OSV_CACHE_FILENAME,
+  DEFAULT_CACHE_TTL_MS,
+  type OSVVuln,
+  type OSVCacheFile,
+  type FetchLike,
+  type CVEScanOptions,
+  type PackageCVEResult,
 } from './cveScan.js';
 
 // ---------------------------------------------------------------------------
@@ -171,7 +190,7 @@ export {
 import { detectOutdated } from './outdated.js';
 import { checkRiskyVersions, getRiskyFindings } from './riskyVersions.js';
 import { generateUpgradePlan } from './upgradePlan.js';
-import { scanDependencies, loadOSVCache } from './cveScan.js';
+import { scanDependenciesDetailed } from './cveScan.js';
 import type { RiskFinding } from './riskyVersions.js';
 
 /**
@@ -196,8 +215,9 @@ export async function analyzeProject(
   const riskFindings = checkRiskyVersions(manifest, riskDb);
   const riskyFindings = getRiskyFindings(riskFindings);
 
-  // 3. Scan for CVEs
-  const cves = skipNetwork ? [] : await scanDependencies(manifest, cacheDir, { skipNetwork });
+  // 3. Scan for CVEs (offline mode uses the local OSV cache only)
+  const cveResults = await scanDependenciesDetailed(manifest, cacheDir, { skipNetwork });
+  const cves = cveResults.flatMap((r) => r.cves);
 
   // 4. Generate upgrade plan
   const upgradePlan = generateUpgradePlan(manifest, riskDb, outdatedResults);
@@ -205,19 +225,10 @@ export async function analyzeProject(
   // 5. Build dependency info with CVEs attached
   const dependencies: DependencyInfo[] = [];
 
-  // Build a map of package name → CVEs from cache
+  // Map of package name → CVEs
   const depCveMap = new Map<string, CVEInfo[]>();
-  if (!skipNetwork) {
-    const cache = loadOSVCache(cacheDir);
-    for (const [name, version] of manifest.dependencies) {
-      const key = `${name}@${version}`;
-      for (const entry of cache.entries) {
-        if (`${entry.name}@${entry.version}`.toLowerCase() === key.toLowerCase()) {
-          depCveMap.set(name, entry.cves);
-          break;
-        }
-      }
-    }
+  for (const result of cveResults) {
+    depCveMap.set(result.name, [...(depCveMap.get(result.name) ?? []), ...result.cves]);
   }
 
   for (const outdated of outdatedResults) {
