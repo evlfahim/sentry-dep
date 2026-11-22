@@ -82,6 +82,28 @@ export interface OSVCacheEntry {
   cachedAt: string;
 }
 
+// ---------------------------------------------------------------------------
+// Re-exports from sub-modules
+// ---------------------------------------------------------------------------
+
+export {
+  loadRiskDatabase,
+  createRiskDatabase,
+  addRiskEntry,
+  removeRiskEntry,
+  listRiskEntries,
+  findRiskEntry,
+  findRiskyVersions,
+  getEntriesBySeverity,
+} from './riskDb.js';
+
+export {
+  parsePackageJson,
+  parseRequirementsTxt,
+  parsePyprojectToml,
+  detectAndParseManifest,
+} from './parsers.js';
+
 /**
  * Analyze a project's dependencies for health issues.
  * This is the main entry point for both CLI and VS Code extension.
