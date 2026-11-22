@@ -125,6 +125,31 @@ export {
   type RiskFinding,
 } from './riskyVersions.js';
 
+export {
+  isOutdated,
+  getNpmLatestVersion,
+  getPyPiLatestVersion,
+  checkPackageVersion,
+  detectOutdated,
+} from './outdated.js';
+
+export {
+  extractBaseVersion,
+  getBumpType,
+  isBreakingChange,
+  generateRecommendation,
+  generateUpgradePlan,
+  generateUpgradePlanFull,
+  getRecommendationsByBumpType,
+  getBreakingChanges,
+  getSafeChanges,
+  getUpgradeSummary,
+  getSafeVersionPackages,
+  isVersionRisky,
+  findLatestSafeVersion,
+  type UpgradeRecommendation,
+} from './upgradePlan.js';
+
 /**
  * Analyze a project's dependencies for health issues.
  * This is the main entry point for both CLI and VS Code extension.

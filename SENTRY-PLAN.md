@@ -33,7 +33,7 @@ Core logic exported as a library in `src/core`; VS Code extension imports this l
 - [x] 4. Develop the outdated detection module using npm registry and PyPI metadata APIs.
 - [x] 5. Build the license summary module to aggregate licenses and flag conflicts or unknown types.
 - [x] 6. Implement the risky version checker that cross-references dependencies against the local DB.
-- [ ] 7. Write the upgrade plan generator that suggests safe versions and highlights breaking changes.
+- [x] 7. Write the upgrade plan generator that suggests safe versions and highlights breaking changes.
 - [ ] 8. Integrate OSV API for CVE scanning with a local cache file to minimize network calls.
 - [ ] 9. Assemble the CLI using Commander.js to expose commands for check, report, and db management.
 - [ ] 10. Refactor all analysis logic into a pure `analyzeProject` function in `src/core/index.ts`.
